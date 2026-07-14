@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>室內設計師所得稅試算工具｜自然人 vs 工作室法人</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --side:#1e2a3a; --side2:#27364a; --acc:#2f7d6d; --acc2:#e8f3f0;
+    --txt:#1f2937; --mut:#6b7280; --bd:#e2e8f0; --warn:#b45309; --good:#15803d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+  body{background:var(--bg);color:var(--txt);display:flex;min-height:100vh}
+  aside{width:220px;background:var(--side);color:#cbd5e1;flex-shrink:0;padding:24px 0;display:flex;flex-direction:column}
+  aside h1{font-size:16px;color:#fff;padding:0 20px 18px;border-bottom:1px solid #37455c;line-height:1.5}
+  aside h1 small{display:block;font-size:11px;color:#8fa3bd;font-weight:400;margin-top:4px}
+  .nav{margin-top:14px}
+  .nav button{display:block;width:100%;text-align:left;background:none;border:none;color:#cbd5e1;padding:13px 20px;font-size:15px;cursor:pointer;border-left:4px solid transparent}
+  .nav button:hover{background:var(--side2)}
+  .nav button.on{background:var(--side2);color:#fff;border-left-color:var(--acc)}
+  aside .foot{margin-top:auto;padding:16px 20px;font-size:11px;color:#7a8ca3;line-height:1.6}
+  main{flex:1;padding:28px 34px;max-width:1100px}
+  h2{font-size:20px;margin-bottom:4px}
+  .sub{color:var(--mut);font-size:13px;margin-bottom:20px}
+  .card{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:20px 22px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  label{font-size:13px;color:var(--mut);display:block;margin-bottom:5px}
+  select,input[type=number],input[type=text]{width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:15px;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--acc2);border-color:var(--acc)}
+  .btn{background:var(--acc);color:#fff;border:none;border-radius:6px;padding:10px 22px;font-size:15px;cursor:pointer}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+  .row-btns{display:flex;gap:10px;margin-top:16px}
+  details{margin-top:16px;border-top:1px dashed var(--bd);padding-top:12px}
+  summary{cursor:pointer;font-size:13px;color:var(--acc);font-weight:600}
+  details .grid{margin-top:12px}
+  .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--txt);margin-top:24px}
+  .result{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:6px}
+  .kpi{background:var(--acc2);border-radius:8px;padding:14px 16px}
+  .kpi .t{font-size:12px;color:var(--mut)}
+  .kpi .v{font-size:22px;font-weight:700;margin-top:4px}
+  .kpi.net .v{color:var(--good)}
+  .kpi.tax .v{color:#b91c1c}
+  ul.fees{margin:10px 0 0 2px;font-size:13px;color:var(--mut);list-style:none}
+  ul.fees li{padding:3px 0;border-bottom:1px dotted var(--bd);display:flex;justify-content:space-between}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--bd);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{background:#f8fafc;color:var(--mut);font-weight:600;font-size:12px}
+  .del{color:#b91c1c;cursor:pointer;background:none;border:none;font-size:13px}
+  .best{background:#f0faf5}
+  .badge{display:inline-block;background:var(--good);color:#fff;font-size:11px;border-radius:10px;padding:2px 8px;margin-left:6px}
+  .note{font-size:12px;color:var(--warn);margin-top:10px;line-height:1.7}
+  .muted{color:var(--mut);font-size:12px;line-height:1.7;margin-top:8px}
+  .neg{color:#b91c1c}.pos{color:var(--good)}
+  @media(max-width:760px){body{flex-direction:column}aside{width:100%;flex-direction:row;align-items:center;padding:10px}aside h1{border:none;padding:0 14px}.nav{display:flex;margin:0}.foot{display:none}main{padding:18px}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>所得稅試算工具<small>室內裝潢設計師｜自然人 vs 工作室法人</small></h1>
+  <div class="nav">
+    <button id="nav1" class="on" onclick="show(1)">① 計算．紀錄</button>
+    <button id="nav2" onclick="show(2)">② 差異分析表</button>
+  </div>
+  <div class="foot">依台灣所得稅法、全民健保法（二代補充保費）等規定概算。內建 112–115 所得年度參數。</div>
+</aside>
+
+<main>
+<!-- ========== 頁面一：計算 / 紀錄 ========== -->
+<section id="page1">
+  <h2>計算．紀錄</h2>
+  <div class="sub">選擇身分、填入所得年度與年收入，計算應納稅額、相關費用與實拿金額，並可儲存為紀錄。稅率與費率一律依「所得年度」當年度之公告參數計算，與操作日期無關。</div>
+
+  <div class="card">
+    <div class="grid">
+      <div><label>身分</label>
+        <select id="c_id">
+          <option value="9A">自然人｜執行業務所得 9A（費用率）</option>
+          <option value="50">自然人｜薪資 / 勞務報酬 50</option>
+          <option value="firm">法人｜工作室（行號．獨資）</option>
+          <option value="co">法人｜有限公司</option>
+        </select></div>
+      <div><label>所得年度（民國）</label><input type="number" id="c_year" value="114" min="100" max="130"></div>
+      <div><label>年課稅所得（年收入總額，元）</label><input type="number" id="c_income" value="1170000" min="0" step="1000"></div>
+      <div class="chk"><input type="checkbox" id="c_supp" checked><span>計入二代健保補充保費</span></div>
+    </div>
+
+    <details>
+      <summary>進階參數（可自行調整；含法定費用與自填費用）</summary>
+      <div class="grid">
+        <div><label>9A 費用率 %（室內設計預設 20）</label><input type="number" id="s_feerate" value="20"></div>
+        <div><label>行號 / 公司純益率 %（擴大書審，預設 10）</label><input type="number" id="s_npr" value="10"></div>
+        <div><label>營業稅（行號 / 公司）</label>
+          <select id="s_vat">
+            <option value="ext">5% 外加（由客戶負擔，不計成本）</option>
+            <option value="inc">5% 內含（自行吸收，收入×5/105）</option>
+            <option value="small">小規模營業人 1%（免開發票）</option>
+          </select></div>
+        <div><label>行號記帳費（元/年）</label><input type="number" id="s_bkfirm" value="24000"></div>
+        <div><label>公司記帳費（元/年）</label><input type="number" id="s_bkco" value="36000"></div>
+        <div><label>勞保費（職業工會，元/年）</label><input type="number" id="s_labor" value="24700"></div>
+        <div><label>健保費（職業工會，元/年）</label><input type="number" id="s_health" value="10641"></div>
+        <div><label>額外自填費用（元/年）</label><input type="number" id="s_extra" value="0"></div>
+      </div>
+      <div class="muted">勞健保預設以投保薪資 28,590、勞保費率 12%、健保 5.17%、自付 60% 估算；請依實際投保級距修改。若該筆執行業務所得已作為健保投保基礎，可取消勾選補充保費。</div>
+    </details>
+
+    <div class="row-btns">
+      <button class="btn" onclick="doCalc()">計算</button>
+      <button class="btn ghost" id="saveBtn" onclick="saveRec()">儲存紀錄</button>
+      <button class="btn ghost" id="cancelBtn" style="display:none;color:#b91c1c;border-color:#b91c1c" onclick="cancelEdit()">取消修改</button>
+    </div>
+  </div>
+
+  <div class="card" id="c_out" style="display:none">
+    <div class="result">
+      <div class="kpi tax"><div class="t">應納所得稅</div><div class="v" id="o_tax"></div></div>
+      <div class="kpi"><div class="t">其他相關費用</div><div class="v" id="o_fee"></div></div>
+      <div class="kpi net"><div class="t">實拿金額</div><div class="v" id="o_net"></div></div>
+      <div class="kpi"><div class="t">總稅費負擔率</div><div class="v" id="o_rate"></div></div>
+    </div>
+    <ul class="fees" id="o_detail"></ul>
+    <div class="note" id="o_note"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px;margin-bottom:10px">歷史紀錄</h2>
+    <table id="recTbl">
+      <thead><tr><th>身分</th><th>年度</th><th>年收入</th><th>應納稅</th><th>其他費用</th><th>實拿</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="muted" id="recEmpty">尚無紀錄。計算後按「儲存紀錄」即可保存（存於本機瀏覽器）。</div>
+  </div>
+</section>
+
+<!-- ========== 頁面二：差異分析 ========== -->
+<section id="page2" style="display:none">
+  <h2>差異分析表</h2>
+  <div class="sub">同一年度、同一收入下，自然人與法人（工作室）各身分的稅負與實拿比較。</div>
+
+  <div class="card">
+    <div class="grid">
+      <div><label>所得年度（民國）</label><input type="number" id="d_year" value="114"></div>
+      <div><label>年收入總額（元）</label><input type="number" id="d_income" value="1170000" step="1000"></div>
+      <div style="align-self:end"><button class="btn" onclick="doCompare()">產生比較表</button></div>
+    </div>
+  </div>
+
+  <div class="card" id="d_out" style="display:none">
+    <table id="cmpTbl"></table>
+    <div class="note" id="d_note"></div>
+  </div>
+</section>
+
+<div class="muted" style="max-width:1100px;padding:0 4px 30px">
+⚠️ 免責聲明：本工具為概算，未計入列舉扣除額、扶養親屬、基本生活費差額、其他所得合併申報等因素；實際稅負以國稅局核定為準，重大財務決策請諮詢會計師。
+</div>
+</main>
+
+<script>
+/* ===== 年度稅制參數（財政部公告） ===== */
+const PARAMS = {
+  112:{ex:92000, std:124000, sal:207000, br:[[560000,.05,0],[1260000,.12,39200],[2520000,.20,140000],[4720000,.30,392000],[Infinity,.40,864000]]},
+  113:{ex:97000, std:131000, sal:218000, br:[[590000,.05,0],[1330000,.12,41300],[2660000,.20,147700],[4980000,.30,413700],[Infinity,.40,911700]]},
+  114:{ex:97000, std:131000, sal:218000, br:[[590000,.05,0],[1330000,.12,41300],[2660000,.20,147700],[4980000,.30,413700],[Infinity,.40,911700]]},
+  115:{ex:101000,std:136000, sal:227000, br:[[610000,.05,0],[1380000,.12,42700],[2770000,.20,153100],[5190000,.30,430100],[Infinity,.40,949100]]}
+};
+const SUPP = 0.0211, SUPP_MIN = 20000, SUPP_MAX = 10000000;
+const ID_NAME = {'9A':'自然人｜執行業務 9A','50':'自然人｜薪資/勞務 50','firm':'法人｜行號（工作室）','co':'法人｜有限公司'};
+
+function getP(y){
+  let note='';
+  if(!PARAMS[y]){ const ks=Object.keys(PARAMS).map(Number); const near=ks.reduce((a,b)=>Math.abs(b-y)<Math.abs(a-y)?b:a); note=`（${y} 年度參數未內建，暫套用 ${near} 年度級距）`; y=near; }
+  return {...PARAMS[y], note};
+}
+function progTax(net, p){
+  if(net<=0) return 0;
+  for(const [cap,rate,diff] of p.br){ if(net<=cap) return Math.round(net*rate-diff); }
+}
+function num(id){ return parseFloat(document.getElementById(id).value)||0; }
+function fmt(n){ return '$'+Math.round(n).toLocaleString('zh-TW'); }
+
+/* ===== 核心計算：回傳 {tax, fees:[{label,amt}], feeTotal, net, notes[]} ===== */
+function calc(idType, year, income, opt){
+  const p = getP(year);
+  const notes = p.note ? [p.note] : [];
+  const fees = [];
+  let tax = 0;
+  const lh = opt.labor + opt.health;
+
+  if(idType==='9A'){
+    const taxable = income*(1-opt.feeRate) - p.ex - p.std;
+    tax = progTax(taxable, p);
+    if(opt.supp && income>SUPP_MIN) fees.push(['二代健保補充保費 2.11%', Math.min(income,SUPP_MAX)*SUPP]);
+    if(lh) fees.push(['職業工會勞健保', lh]);
+    notes.push(`9A 先減除 ${opt.feeRate*100}% 費用率，課稅淨額 ${fmt(Math.max(taxable,0))}。`);
+  }
+  else if(idType==='50'){
+    const taxable = income - p.sal - p.ex - p.std;
+    tax = progTax(taxable, p);
+    if(opt.supp && income>SUPP_MIN) fees.push(['補充保費 2.11%（未於給付單位投保時）', Math.min(income,SUPP_MAX)*SUPP]);
+    if(lh) fees.push(['職業工會勞健保', lh]);
+    notes.push(`適用薪資特別扣除額 ${fmt(p.sal)}，課稅淨額 ${fmt(Math.max(taxable,0))}。`);
+  }
+  else if(idType==='firm'){
+    const profit = income*opt.npr;
+    const taxable = profit - p.ex - p.std;
+    tax = progTax(taxable, p);
+    fees.push(['營業稅', vatAmt(income,opt.vat)]);
+    fees.push(['記帳費', opt.bkFirm]);
+    if(lh) fees.push(['勞健保', lh]);
+    notes.push(`行號盈餘 ${fmt(profit)}（純益率 ${opt.npr*100}%）全數併入個人綜所稅（營利所得，無薪資扣除額），行號本身不課營所稅；盈餘非股利，免扣補充保費。`);
+  }
+  else if(idType==='co'){
+    const ct = income*opt.npr;
+    let corpTax = 0;
+    if(ct>120000) corpTax = Math.round(Math.min(ct*0.20, (ct-120000)*0.5));
+    const div = ct - corpTax;
+    const sep = div*0.28;
+    const combTaxable = div - p.ex - p.std;
+    const comb = Math.max(progTax(combTaxable,p) - Math.min(div*0.085,80000), 0);
+    const divTax = Math.min(sep, comb);
+    tax = corpTax + Math.round(divTax);
+    fees.push(['營業稅', vatAmt(income,opt.vat)]);
+    fees.push(['記帳費', opt.bkCo]);
+    if(opt.supp && div>SUPP_MIN) fees.push(['股利補充保費 2.11%', Math.min(div,SUPP_MAX)*SUPP]);
+    if(lh) fees.push(['負責人勞健保', lh]);
+    notes.push(`公司課稅所得 ${fmt(ct)}（純益率 ${opt.npr*100}%）→ 營所稅 ${fmt(corpTax)}；稅後盈餘 ${fmt(div)} 全數分配，股利稅取較低者：28% 分離 ${fmt(sep)} vs 併入綜所稅 ${fmt(comb)} → 採 ${fmt(divTax)}。若盈餘保留不分配，另有 5% 未分配盈餘稅（未計入）。`);
+  }
+
+  if(opt.extra) fees.push(['自填費用', opt.extra]);
+  const feeTotal = fees.reduce((a,f)=>a+f[1],0);
+  return {tax, fees, feeTotal, net: income - tax - feeTotal, notes};
+}
+function vatAmt(income, mode){
+  if(mode==='inc') return income*5/105;
+  if(mode==='small') return income*0.01;
+  return 0; // 外加由客戶負擔
+}
+function readOpt(){
+  return { feeRate:num('s_feerate')/100, npr:num('s_npr')/100, vat:document.getElementById('s_vat').value,
+    bkFirm:num('s_bkfirm'), bkCo:num('s_bkco'), labor:num('s_labor'), health:num('s_health'),
+    extra:num('s_extra'), supp:document.getElementById('c_supp').checked };
+}
+
+/* ===== 頁面一 ===== */
+let lastCalc=null, editIdx=null;
+function doCalc(){
+  const id=document.getElementById('c_id').value, y=num('c_year'), inc=num('c_income');
+  const r=calc(id,y,inc,readOpt());
+  lastCalc={id,y,inc,r};
+  document.getElementById('c_out').style.display='block';
+  document.getElementById('o_tax').textContent=fmt(r.tax);
+  document.getElementById('o_fee').textContent=fmt(r.feeTotal);
+  document.getElementById('o_net').textContent=fmt(r.net);
+  document.getElementById('o_rate').textContent=inc? ((r.tax+r.feeTotal)/inc*100).toFixed(1)+'%':'—';
+  document.getElementById('o_detail').innerHTML =
+    `<li><span>應納所得稅</span><b>${fmt(r.tax)}</b></li>` +
+    r.fees.map(f=>`<li><span>${f[0]}</span><b>${fmt(f[1])}</b></li>`).join('');
+  document.getElementById('o_note').innerHTML=r.notes.join('<br>');
+}
+function saveRec(){
+  if(!lastCalc) doCalc();
+  const recs=loadRecs();
+  if(editIdx!==null){ recs[editIdx]={...lastCalc, t:Date.now()}; }
+  else{ recs.unshift({...lastCalc, t:Date.now()}); }
+  try{localStorage.setItem('taxRecs',JSON.stringify(recs));}catch(e){}
+  memRecs=recs; cancelEdit(); renderRecs();
+}
+function editRec(i){
+  const x=loadRecs()[i];
+  document.getElementById('c_id').value=x.id;
+  document.getElementById('c_year').value=x.y;
+  document.getElementById('c_income').value=x.inc;
+  editIdx=i;
+  document.getElementById('saveBtn').textContent='更新紀錄';
+  document.getElementById('cancelBtn').style.display='inline-block';
+  show(1); doCalc();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelEdit(){
+  editIdx=null;
+  document.getElementById('saveBtn').textContent='儲存紀錄';
+  document.getElementById('cancelBtn').style.display='none';
+}
+let memRecs=null;
+function loadRecs(){
+  if(memRecs) return memRecs;
+  try{ memRecs=JSON.parse(localStorage.getItem('taxRecs'))||[]; }catch(e){ memRecs=[]; }
+  return memRecs;
+}
+function delRec(i){ const r=loadRecs(); r.splice(i,1); try{localStorage.setItem('taxRecs',JSON.stringify(r));}catch(e){} cancelEdit(); renderRecs(); }
+function renderRecs(){
+  const recs=loadRecs(), tb=document.querySelector('#recTbl tbody');
+  tb.innerHTML=recs.map((x,i)=>`<tr><td>${ID_NAME[x.id]}</td><td>${x.y}</td><td>${fmt(x.inc)}</td><td>${fmt(x.r.tax)}</td><td>${fmt(x.r.feeTotal)}</td><td class="pos"><b>${fmt(x.r.net)}</b></td><td style="white-space:nowrap"><button class="del" style="color:var(--acc)" onclick="editRec(${i})">修改</button> <button class="del" onclick="delRec(${i})">刪除</button></td></tr>`).join('');
+  document.getElementById('recEmpty').style.display=recs.length?'none':'block';
+}
+
+/* ===== 頁面二：差異分析 ===== */
+function doCompare(){
+  const y=num('d_year'), inc=num('d_income'), opt=readOpt();
+  const ids=['9A','50','firm','co'];
+  const rs=ids.map(id=>({id, ...calc(id,y,inc,opt)}));
+  const best=rs.reduce((a,b)=>b.net>a.net?b:a);
+  let html=`<thead><tr><th>民國 ${y} 年度｜收入 ${fmt(inc)}</th>${rs.map(r=>`<th style="text-align:right">${ID_NAME[r.id]}${r===best?'<span class="badge">實拿最高</span>':''}</th>`).join('')}</tr></thead><tbody>`;
+  html+=`<tr><td>應納所得稅</td>${rs.map(r=>`<td class="${r===best?'best':''} neg">${fmt(r.tax)}</td>`).join('')}</tr>`;
+  html+=`<tr><td>其他相關費用</td>${rs.map(r=>`<td class="${r===best?'best':''}">${fmt(r.feeTotal)}</td>`).join('')}</tr>`;
+  rsFeeRows(rs).forEach(row=>html+=row);
+  html+=`<tr><td><b>實拿金額</b></td>${rs.map(r=>`<td class="${r===best?'best':''} pos"><b>${fmt(r.net)}</b></td>`).join('')}</tr>`;
+  html+=`<tr><td>總稅費負擔率</td>${rs.map(r=>`<td class="${r===best?'best':''}">${inc?((r.tax+r.feeTotal)/inc*100).toFixed(1):'0'}%</td>`).join('')}</tr>`;
+  html+=`<tr><td>與最佳方案差額</td>${rs.map(r=>`<td class="${r===best?'best':''}">${r===best?'—':'<span class="neg">-'+fmt(best.net-r.net).slice(1)+'</span>'}</td>`).join('')}</tr>`;
+  html+='</tbody>';
+  document.getElementById('cmpTbl').innerHTML=html;
+  document.getElementById('d_out').style.display='block';
+  document.getElementById('d_note').innerHTML='自然人 → 法人（工作室）主要差異：'+
+    `行號將收入依純益率認定盈餘再併入綜所稅、可開立發票；公司則負擔 20% 營所稅＋股利稅，但帳務成本較高。` +
+    (rs[0].notes[0].startsWith('（')?'<br>'+rs[0].notes[0]:'');
+}
+function rsFeeRows(rs){
+  const labels=[...new Set(rs.flatMap(r=>r.fees.map(f=>f[0])))];
+  const best=rs.reduce((a,b)=>b.net>a.net?b:a);
+  return labels.map(lb=>`<tr><td style="color:var(--mut);padding-left:24px">└ ${lb}</td>${rs.map(r=>{const f=r.fees.find(x=>x[0]===lb);return `<td class="${r===best?'best':''}" style="color:var(--mut)">${f?fmt(f[1]):'—'}</td>`;}).join('')}</tr>`);
+}
+
+function show(n){
+  document.getElementById('page1').style.display=n===1?'block':'none';
+  document.getElementById('page2').style.display=n===2?'block':'none';
+  document.getElementById('nav1').classList.toggle('on',n===1);
+  document.getElementById('nav2').classList.toggle('on',n===2);
+}
+renderRecs();
+</script>
+</body>
+</html>
