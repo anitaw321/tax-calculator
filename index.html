@@ -194,14 +194,14 @@ function calc(idType, year, income, opt){
     tax = progTax(taxable, p);
     if(opt.supp && income>SUPP_MIN) fees.push(['二代健保補充保費 2.11%', Math.min(income,SUPP_MAX)*SUPP]);
     if(lh) fees.push(['職業工會勞健保', lh]);
-    notes.push(`9A 先減除 ${opt.feeRate*100}% 費用率，課稅淨額 ${fmt(Math.max(taxable,0))}。`);
+    notes.push(`9A 先減除 ${opt.feeRate*100}% 費用率，課稅淨額 ${fmt(Math.max(taxable,0))}，再套用綜所稅累進級距。另：給付單位就每筆逾 2 萬之給付預扣 10% 扣繳稅款，屬預繳性質，結算申報時可全額抵減，非額外稅負。`);
   }
   else if(idType==='50'){
     const taxable = income - p.sal - p.ex - p.std;
     tax = progTax(taxable, p);
     if(opt.supp && income>SUPP_MIN) fees.push(['補充保費 2.11%（未於給付單位投保時）', Math.min(income,SUPP_MAX)*SUPP]);
     if(lh) fees.push(['職業工會勞健保', lh]);
-    notes.push(`適用薪資特別扣除額 ${fmt(p.sal)}，課稅淨額 ${fmt(Math.max(taxable,0))}。`);
+    notes.push(`適用薪資特別扣除額 ${fmt(p.sal)}，課稅淨額 ${fmt(Math.max(taxable,0))}。另：給付單位可能就給付預扣 5% 扣繳稅款，屬預繳性質，結算申報時可抵減。`);
   }
   else if(idType==='firm'){
     const profit = income*opt.npr;
@@ -293,8 +293,22 @@ function loadRecs(){
 function delRec(i){ const r=loadRecs(); r.splice(i,1); try{localStorage.setItem('taxRecs',JSON.stringify(r));}catch(e){} cancelEdit(); renderRecs(); }
 function renderRecs(){
   const recs=loadRecs(), tb=document.querySelector('#recTbl tbody');
-  tb.innerHTML=recs.map((x,i)=>`<tr><td>${ID_NAME[x.id]}</td><td>${x.y}</td><td>${fmt(x.inc)}</td><td>${fmt(x.r.tax)}</td><td>${fmt(x.r.feeTotal)}</td><td class="pos"><b>${fmt(x.r.net)}</b></td><td style="white-space:nowrap"><button class="del" style="color:var(--acc)" onclick="editRec(${i})">修改</button> <button class="del" onclick="delRec(${i})">刪除</button></td></tr>`).join('');
+  tb.innerHTML=recs.map((x,i)=>{
+    const det = `<li><span>應納所得稅</span><b>${fmt(x.r.tax)}</b></li>` +
+      x.r.fees.map(f=>`<li><span>${f[0]}</span><b>${fmt(f[1])}</b></li>`).join('');
+    const notes = (x.r.notes||[]).join('<br>');
+    return `<tr style="cursor:pointer" onclick="toggleDetail(${i})" title="點擊展開計算細項">`+
+      `<td><span id="arr${i}">▸</span> ${ID_NAME[x.id]}</td><td>${x.y}</td><td>${fmt(x.inc)}</td><td>${fmt(x.r.tax)}</td><td>${fmt(x.r.feeTotal)}</td><td class="pos"><b>${fmt(x.r.net)}</b></td>`+
+      `<td style="white-space:nowrap"><button class="del" style="color:var(--acc)" onclick="event.stopPropagation();editRec(${i})">修改</button> <button class="del" onclick="event.stopPropagation();delRec(${i})">刪除</button></td></tr>`+
+      `<tr id="det${i}" style="display:none;background:#f8fafc"><td colspan="7" style="text-align:left"><ul class="fees" style="margin:4px 0 8px">${det}</ul><div class="note" style="margin-top:4px">${notes}</div></td></tr>`;
+  }).join('');
   document.getElementById('recEmpty').style.display=recs.length?'none':'block';
+}
+function toggleDetail(i){
+  const el=document.getElementById('det'+i), ar=document.getElementById('arr'+i);
+  const open = el.style.display==='none';
+  el.style.display = open?'table-row':'none';
+  if(ar) ar.textContent = open?'▾':'▸';
 }
 
 /* ===== 頁面二：差異分析 ===== */
