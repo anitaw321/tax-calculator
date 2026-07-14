@@ -178,6 +178,13 @@ function progTax(net, p){
   if(net<=0) return 0;
   for(const [cap,rate,diff] of p.br){ if(net<=cap) return Math.round(net*rate-diff); }
 }
+function taxInfo(net, p){
+  if(net<=0) return {tax:0, rate:0, diff:0};
+  for(const [cap,rate,diff] of p.br){ if(net<=cap) return {tax:Math.round(net*rate-diff), rate, diff}; }
+}
+function stepStr(net, ti){
+  return net>0 ? `${fmt(net)}×${(ti.rate*100)}% − 累進差額 ${fmt(ti.diff)} = ${fmt(ti.tax)}` : `課稅淨額 ≤ 0，免納（$0）`;
+}
 function num(id){ return parseFloat(document.getElementById(id).value)||0; }
 function fmt(n){ return '$'+Math.round(n).toLocaleString('zh-TW'); }
 
@@ -191,14 +198,16 @@ function calc(idType, year, income, opt){
 
   if(idType==='9A'){
     const taxable = income*(1-opt.feeRate) - p.ex - p.std;
-    tax = progTax(taxable, p);
+    const ti = taxInfo(taxable, p); tax = ti.tax;
+    notes.push(`應納所得稅計算：${fmt(income)}×(1−${opt.feeRate*100}% 費用率) = ${fmt(income*(1-opt.feeRate))} − 免稅額 ${fmt(p.ex)} − 標準扣除額 ${fmt(p.std)} → 課稅淨額 ${fmt(Math.max(taxable,0))} → ${stepStr(taxable, ti)}`);
     if(opt.supp && income>SUPP_MIN) fees.push(['二代健保補充保費 2.11%', Math.min(income,SUPP_MAX)*SUPP]);
     if(lh) fees.push(['職業工會勞健保', lh]);
     notes.push(`9A 先減除 ${opt.feeRate*100}% 費用率，課稅淨額 ${fmt(Math.max(taxable,0))}，再套用綜所稅累進級距。另：給付單位就每筆逾 2 萬之給付預扣 10% 扣繳稅款，屬預繳性質，結算申報時可全額抵減，非額外稅負。`);
   }
   else if(idType==='50'){
     const taxable = income - p.sal - p.ex - p.std;
-    tax = progTax(taxable, p);
+    const ti = taxInfo(taxable, p); tax = ti.tax;
+    notes.push(`應納所得稅計算：${fmt(income)} − 薪資特別扣除額 ${fmt(p.sal)} − 免稅額 ${fmt(p.ex)} − 標準扣除額 ${fmt(p.std)} → 課稅淨額 ${fmt(Math.max(taxable,0))} → ${stepStr(taxable, ti)}`);
     if(opt.supp && income>SUPP_MIN) fees.push(['補充保費 2.11%（未於給付單位投保時）', Math.min(income,SUPP_MAX)*SUPP]);
     if(lh) fees.push(['職業工會勞健保', lh]);
     notes.push(`適用薪資特別扣除額 ${fmt(p.sal)}，課稅淨額 ${fmt(Math.max(taxable,0))}。另：給付單位可能就給付預扣 5% 扣繳稅款，屬預繳性質，結算申報時可抵減。`);
@@ -206,7 +215,8 @@ function calc(idType, year, income, opt){
   else if(idType==='firm'){
     const profit = income*opt.npr;
     const taxable = profit - p.ex - p.std;
-    tax = progTax(taxable, p);
+    const ti = taxInfo(taxable, p); tax = ti.tax;
+    notes.push(`應納所得稅計算：盈餘 ${fmt(income)}×純益率 ${opt.npr*100}% = ${fmt(profit)} − 免稅額 ${fmt(p.ex)} − 標準扣除額 ${fmt(p.std)} → 課稅淨額 ${fmt(Math.max(taxable,0))} → ${stepStr(taxable, ti)}`);
     fees.push(['營業稅', vatAmt(income,opt.vat)]);
     fees.push(['記帳費', opt.bkFirm]);
     if(lh) fees.push(['勞健保', lh]);
@@ -222,6 +232,7 @@ function calc(idType, year, income, opt){
     const comb = Math.max(progTax(combTaxable,p) - Math.min(div*0.085,80000), 0);
     const divTax = Math.min(sep, comb);
     tax = corpTax + Math.round(divTax);
+    notes.push(`應納稅計算：課稅所得 ${fmt(income)}×純益率 ${opt.npr*100}% = ${fmt(ct)} → 營所稅 20%（≤12 萬免徵）= ${fmt(corpTax)}；稅後盈餘（股利）${fmt(div)} → 股利稅 = 較低者(28% 分離 ${fmt(sep)}，併入綜所稅 ${fmt(comb)}) = ${fmt(divTax)}；合計 ${fmt(corpTax)} + ${fmt(divTax)} = ${fmt(tax)}`);
     fees.push(['營業稅', vatAmt(income,opt.vat)]);
     fees.push(['記帳費', opt.bkCo]);
     if(opt.supp && div>SUPP_MIN) fees.push(['股利補充保費 2.11%', Math.min(div,SUPP_MAX)*SUPP]);
